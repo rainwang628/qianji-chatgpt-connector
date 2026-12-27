@@ -21,3 +21,6 @@ logs/
 *.key
 *.p12
 *.pfx
+
+# 本地发布归档
+/release/

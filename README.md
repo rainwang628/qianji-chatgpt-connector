@@ -4,7 +4,7 @@
 
 源码：[rainwang628/qianji-chatgpt-connector](https://github.com/rainwang628/qianji-chatgpt-connector)（仓库名沿用历史，实际接入宿主已改为 DSH）。
 
-这是可部署的连接工具源码包，本身是 stdio MCP 服务器，由宿主进程拉起。本机的主接入方式是 DSH 经 `@local/dsh-mcp-lazy` 按需调用；此前面向 ChatGPT 的 OpenAI Secure MCP Tunnel 已于 2026-11-18 停用并移除，详见[接入方式](#接入方式)。
+这是可部署的连接工具源码包，本身是 stdio MCP 服务器，由宿主进程拉起。本机的主接入方式是 DSH 经 `@rain/dsh-mcp-lazy` 按需调用；此前面向 ChatGPT 的 OpenAI Secure MCP Tunnel 已于 2026-11-18 停用并移除，详见[接入方式](#接入方式)。
 
 原始源码包交付时尚未绑定账号。本机现已完成钱迹账号绑定与真实账单核对；此前 ChatGPT 网页及 iPhone 的调用验证属历史记录，不再是当前接入路径。
 当前运行方式以 `MAC_DEPLOYMENT.md` 为准。部署与验证过程没有修改任何钱迹账单。
@@ -13,7 +13,7 @@
 
 ## 接入方式
 
-**当前（DSH，主用）**：DSH desktop profile 通过 `@local/dsh-mcp-lazy` 插件按需连接本包。插件的 `cordis.patch.yml` 已配置 `serverName: qianji`、stdio 命令指向部署根的 `.venv/bin/python qianji_chatgpt.py`，并设 `QIANJI_READ_ONLY: '1'`（只读）。在 DSH 会话中先调 `mcp_load('qianji')` 挂载工具，用完调 `mcp_unload('qianji')` 卸载；未挂载时这 12 个工具的 schema 不进入每次请求。本地上游 `com.rain.qianji-readonly.upstream` 必须运行（桥接依赖 `http://127.0.0.1:3000/mcp`）。
+**当前（DSH，主用）**：DSH desktop profile 通过 `@rain/dsh-mcp-lazy` 插件按需连接本包。插件的 `cordis.patch.yml` 已配置 `serverName: qianji`、stdio 命令指向部署根的 `.venv/bin/python qianji_chatgpt.py`，并设 `QIANJI_READ_ONLY: '1'`（只读）。在 DSH 会话中先调 `mcp_load('qianji')` 挂载工具，用完调 `mcp_unload('qianji')` 卸载；未挂载时这 12 个工具的 schema 不进入每次请求。本地上游 `com.rain.qianji-readonly.upstream` 必须运行（桥接依赖 `http://127.0.0.1:3000/mcp`）。
 
 **已停用（ChatGPT，历史）**：OpenAI Secure MCP Tunnel（`com.rain.qianji-readonly.tunnel`）已停用并移除，不再从 ChatGPT 云端调用。原先的隧道接入步骤保留在[接入 ChatGPT（历史）](#接入-chatgpt历史)仅作存档。
 
@@ -159,6 +159,8 @@ v0.2.0 的 33 项虚构数据测试通过，真实普通支出与转账的编辑
 只有真实调用成功并核对结果后，才能说“已连接你的钱迹”。
 
 ## 开发与配置
+
+环境变量样例见 [.env.example](.env.example)。运行前把所需变量设置到 shell 或宿主环境；`QIANJI_PAT_FILE` 指向钱迹上游凭据文件。
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
