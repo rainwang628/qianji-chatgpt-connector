@@ -1,6 +1,6 @@
-# 钱迹个人账单助手（DSH MCP）v0.4.1
+# 钱迹个人账单助手（DSH MCP）v0.5.0
 
-更新日期：2026-11-18。用途：让 DSH（DeepSeek Harness）从本机查询钱迹，并在预览和确认后编辑已有账单；不提供新增或删除。**当前只开放查询**——写入工具在 DSH 侧保持禁用（`QIANJI_READ_ONLY=1`），放开写入是后续独立任务。
+更新日期：2027-01-01。用途：让 DSH（DeepSeek Harness）从本机查询钱迹，并在预览和确认后编辑已有账单；不提供新增或删除。**当前只开放查询**——写入工具在 DSH 侧保持禁用（`QIANJI_READ_ONLY=1`），放开写入是后续独立任务。
 
 源码：[rainwang628/qianji-chatgpt-connector](https://github.com/rainwang628/qianji-chatgpt-connector)（仓库名沿用历史，实际接入宿主已改为 DSH）。
 
@@ -157,6 +157,23 @@ iPhone 实际调用由用户操作并确认返回正确账单。Docker 路径未
 v0.2.0 的 33 项虚构数据测试通过，真实普通支出与转账的编辑预览、ChatGPT 网页实际预览通过；
 验收后回读确认账单未变。真实账单保存及新版 iPhone 编辑流程尚未实测。
 只有真实调用成功并核对结果后，才能说“已连接你的钱迹”。
+
+## 定时同步与未加标签监测
+
+本包附带两个只读的定时脚本，均直接读取本地缓存库或调用本机只读 MCP，不新增、删除或修改钱迹账单：
+
+| 脚本 | 频率 | 作用 |
+|---|---|---|
+| `scripts/sync_daily.py` | 每日 07:45（`com.rain.qianji-sync-daily`） | 通过只读桥接调用上游 `refresh_cache`，把云端账单拉到本地缓存库 |
+| `scripts/check_untagged.py` | 每周日 09:00（`com.rain.qianji-check-untagged`） | 检查最近 30 天内是否有未加标签的普通收支账单，发现新增遗漏时推送提醒 |
+
+未加标签监测的口径：
+
+- 读取 `bills.raw_json.extra.tags`，为空视为未加标签；只监测普通收支（`type 0,1`），排除转账、退款、报销等系统关联类型，避免误报。
+- 时间窗口按 `bills.time` 只设下限（默认 30 天），不设上限，兼容个别未来时间的账单。
+- 用 `logs/check-untagged-state.json` 记录已提醒过的账单 ID，同一笔账单不重复推送；补上标签后即从命中中消失，再次删除标签会重新提醒。
+- 有新增遗漏时经全机推送网关 `notify` 发送 `todo` 提醒，正文只列前 5 笔并截断备注；未配置 `QIANJI_NOTIFY_SCRIPT` 或推送失败时报错退出且不提交去重状态，保证下一周期仍会提醒。
+- `--dry-run` 只输出 JSON 结果，不推送、不写状态与日志；`--days`、`--types`、`--no-notify` 可按需调整。
 
 ## 开发与配置
 
